@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Track Google Cloud BigQuery release notes and instantly share updates to X (Twitter) with a beautiful glassmorphism dashboard.">
+  <title>BigQuery Release Notes Hub</title>
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="glow-bg"></div>
+  
+  <!-- App Container -->
+  <div class="app-layout">
+    
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo-container">
+          <i class="fa-solid fa-database logo-icon"></i>
+        </div>
+        <div class="brand-text">
+          <h1>BigQuery Release Notes</h1>
+          <p class="subtitle">Stay updated with Google Cloud BigQuery changes</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <div class="status-badge" id="syncStatus">
+          <span class="status-dot green"></span>
+          <span class="status-text">Connected</span>
+        </div>
+        <button id="refreshBtn" class="btn btn-primary" title="Refresh Release Notes">
+          <i class="fa-solid fa-arrows-rotate" id="refreshIcon"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      
+      <!-- Left Sidebar: Controls & Stats -->
+      <aside class="sidebar-panel">
+        
+        <!-- Stats Card -->
+        <section class="card stats-card">
+          <h2>Overview & Analytics</h2>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-val" id="totalUpdates">0</span>
+              <span class="stat-label">Total Notes</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-val text-feature" id="featureCount">0</span>
+              <span class="stat-label">Features</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-val text-change" id="changeCount">0</span>
+              <span class="stat-label">Changes</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-val text-deprecation" id="deprecationCount">0</span>
+              <span class="stat-label">Warnings</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Filter & Search Card -->
+        <section class="card filter-card">
+          <h2>Search & Filtering</h2>
+          
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="searchInput" placeholder="Filter updates by text..." autocomplete="off">
+          </div>
+          
+          <div class="filter-group">
+            <label class="filter-title">Filter by Category</label>
+            <div class="tag-filters">
+              <button class="tag-btn active" data-type="all" id="filterAll">All</button>
+              <button class="tag-btn" data-type="Feature" id="filterFeature"><span class="badge-dot feature-dot"></span>Features</button>
+              <button class="tag-btn" data-type="Change" id="filterChange"><span class="badge-dot change-dot"></span>Changes</button>
+              <button class="tag-btn" data-type="Deprecation" id="filterDeprecation"><span class="badge-dot deprecation-dot"></span>Warnings</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Selection Drawer Drawer (Initially Hidden when 0 selected) -->
+        <section class="card selection-card" id="selectionCard">
+          <div class="selection-header">
+            <h2>Draft Combined Tweet</h2>
+            <button class="btn-text" id="clearSelectionBtn">Clear All</button>
+          </div>
+          <p class="selection-instructions">You've selected <strong id="selectedCount">0</strong> updates. Combine them to tweet an update roundup!</p>
+          <button class="btn btn-secondary btn-full" id="tweetSelectedBtn">
+            <i class="fa-brands fa-x-twitter"></i>
+            <span>Tweet Selected</span>
+          </button>
+        </section>
+        
+      </aside>
+
+      <!-- Right Panel: Release Timeline -->
+      <section class="feed-panel">
+        <div class="feed-header">
+          <h2>Release History</h2>
+          <div class="feed-meta" id="lastUpdatedMeta">Last checked: Just now</div>
+        </div>
+
+        <!-- Skeleton loader container -->
+        <div id="skeletonLoader" class="skeleton-container">
+          <div class="skeleton-group">
+            <div class="skeleton-date"></div>
+            <div class="skeleton-card-item"></div>
+            <div class="skeleton-card-item"></div>
+          </div>
+          <div class="skeleton-group">
+            <div class="skeleton-date"></div>
+            <div class="skeleton-card-item"></div>
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div id="emptyState" class="empty-state hidden">
+          <i class="fa-solid fa-newspaper empty-icon"></i>
+          <h3>No release notes match your query</h3>
+          <p>Try clearing filters or search criteria, or click Refresh to reload.</p>
+        </div>
+
+        <!-- Real timeline content -->
+        <div id="releaseTimeline" class="timeline-container">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>BigQuery Release Notes Dashboard &bull; Build with Python Flask &amp; Vanilla Web Stack</p>
+    </footer>
+  </div>
+
+  <!-- Tweet Modal Overlay -->
+  <div class="modal-overlay hidden" id="tweetModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-brands fa-x-twitter modal-icon"></i>
+          <h3>Draft Your Post</h3>
+        </div>
+        <button class="close-modal-btn" id="closeModalBtn" title="Close dialog">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      
+      <div class="modal-body">
+        <!-- Mock Twitter Preview Card -->
+        <div class="tweet-preview-container">
+          <div class="tweet-user-avatar">
+            <i class="fa-solid fa-user-astronaut"></i>
+          </div>
+          <div class="tweet-preview-content">
+            <div class="tweet-user-info">
+              <span class="user-display-name">Cloud Explorer</span>
+              <span class="user-handle">@cloud_explorer</span>
+              <span class="tweet-time-dot">&bull;</span>
+              <span class="tweet-time-val">Just now</span>
+            </div>
+            <div class="tweet-draft-area">
+              <textarea id="tweetTextarea" placeholder="What's happening in BigQuery?" maxlength="280"></textarea>
+            </div>
+          </div>
+        </div>
+        
+        <div class="modal-footer">
+          <div class="char-counter-container">
+            <svg class="progress-ring" width="36" height="36">
+              <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.08)" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+              <circle class="progress-ring__circle" id="charProgress" stroke="#6366f1" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+            </svg>
+            <span id="charCount" class="char-count">280</span>
+          </div>
+          <div class="footer-actions">
+            <button class="btn btn-text" id="cancelTweetBtn">Cancel</button>
+            <button class="btn btn-primary" id="postTweetBtn">
+              <i class="fa-brands fa-x-twitter"></i>
+              <span>Post to X</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom JavaScript -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
